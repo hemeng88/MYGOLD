@@ -62,8 +62,7 @@ def _plan(position, reference):
     }
 
 
-def build_snapshot(position, position_id):
-    market = single_stock.load_market(position["code"])
+def holding_reference(position, market):
     if market["secid"] != position["secid"]:
         raise LookupError("持仓的证券标识与行情不一致，请重新查询。")
     moment, raw, quote = market["moment"], market["raw"], market["quote"]
@@ -106,19 +105,26 @@ def build_snapshot(position, position_id):
     buy_book = None
     if current and quote.get("bid") is not None and quote.get("bid_size") is not None:
         buy_book = max(0, quote["bid_size"]) if quote["bid"] > 0 else 0
+    holding = {**position, "name": market["name"], "signal": signal, "signal_note": note, "plan": plan,
+               "price": price, "pnl": pnl, "price_date": as_of, "quote_at": quote_at, "current": current,
+               "price_source": quote["source"] if use_quote else "腾讯未复权收盘价" if raw else None,
+               "basis_date": raw[-1][0] if reference else None, "visible_buy_shares": buy_book}
+    return holding, reference
+
+
+def build_snapshot(position, position_id):
+    market = single_stock.load_market(position["code"])
+    holding, reference = holding_reference(position, market)
+    raw, moment = market["raw"], market["moment"]
     stats = market["stats"]
     item = {"code": position["code"], "symbol": market["symbol"], "name": market["name"], "board": market["board"],
-            "price": price, "quote_time": quote_at, "historical_as_of": raw[-1][0] if raw else None,
+            "price": holding["price"], "quote_time": holding["quote_at"], "historical_as_of": raw[-1][0] if raw else None,
             "factors": {"fundamentals": market["financial"]}}
     if stats:
         item.update(return5_pct=round(stats["return5"] * 100, 2), return10_pct=round(stats["return10"] * 100, 2),
                     vol20_pct=round(stats["vol20"] * 100, 2))
         if reference:
             item.update(ma20=round(stats["ma20"] * reference[2], 3), ma60=round(stats["ma60"] * reference[2], 3))
-    holding = {**position, "name": market["name"], "signal": signal, "signal_note": note, "plan": plan,
-               "price": price, "pnl": pnl, "price_date": as_of, "quote_at": quote_at, "current": current,
-               "price_source": quote["source"] if use_quote else "腾讯未复权收盘价" if raw else None,
-               "basis_date": raw[-1][0] if reference else None, "visible_buy_shares": buy_book}
     position_signature = hashlib.sha256(json.dumps([position_id, position], sort_keys=True).encode()).hexdigest()
     snapshot = {"mode": "holding", "complete": True, "trade_date": market["market_date"],
                 "fetched_at": moment.isoformat(), "items": [item], "holding": holding, "_position_id": position_id,

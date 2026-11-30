@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActionIcon, Box, Button, Center, Group, Loader, Stack, Tabs, Text, Title, Tooltip } from "@mantine/core";
+import { ActionIcon, Box, Button, Center, Group, Loader, SegmentedControl, Stack, Tabs, Text, Title, Tooltip } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { Capacitor } from "@capacitor/core";
 import { IconBuildingBank, IconCalendarEvent, IconChartLine, IconLogout, IconRobot, IconWallet } from "@tabler/icons-react";
@@ -10,6 +10,7 @@ import { FundsPanel } from "./FundsPanel";
 import { MainboardPanel } from "./MainboardPanel";
 import { SignalsPanel } from "./SignalsPanel";
 import { StockSimulatorPanel } from "./StockSimulatorPanel";
+import { TradePlanPanel } from "./TradePlanPanel";
 import { MiscPanel } from "./MiscPanel";
 import { InstallHint } from "./InstallHint";
 import { LoginScreen } from "./LoginScreen";
@@ -21,6 +22,7 @@ export default function App() {
   // checking: 本地有令牌，正在问后端还有效没
   const [state, setState] = useState<"checking" | "in" | "out">(getToken() ? "checking" : "out");
   const [activeTab, setActiveTab] = useState<string | null>("funds");
+  const [tradingTab, setTradingTab] = useState("paper");
   const [showAISettings, setShowAISettings] = useState(false);
 
   const check = useCallback(async () => {
@@ -139,7 +141,11 @@ export default function App() {
               <SignalsPanel />
             </Tabs.Panel>
             <Tabs.Panel value="simulator" pt="sm">
-              <StockSimulatorPanel />
+              <Stack gap="sm">
+                <SegmentedControl fullWidth aria-label="自动量化方式" value={tradingTab} onChange={setTradingTab}
+                  data={[{ value: "paper", label: "模拟盘" }, { value: "plan", label: "交易计划" }]} />
+                {tradingTab === "plan" ? <TradePlanPanel /> : <StockSimulatorPanel />}
+              </Stack>
             </Tabs.Panel>
             <Tabs.Panel value="misc" pt="sm">
               <MiscPanel />

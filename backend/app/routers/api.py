@@ -1,6 +1,6 @@
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from ..analysis.fund_estimate import fund_detail, list_funds
@@ -33,7 +33,7 @@ from ..schemas import (
 from ..stocks import universe as stock_universe
 from ..stocks.collector import list_mainboard, mainboard_detail, refresh_mainboard
 from ..stocks.signals import SnapshotChanged, get_signals
-from ..stocks import holding_analysis, single_stock, portfolio, simulator
+from ..stocks import holding_analysis, single_stock, portfolio, simulator, trade_plan
 from ..stocks.preferences import load_boards, save_boards
 from ..schemas import StockBoardPreferenceIn
 from ..schemas import StockAIProfileIn, StockAnalysisIn, StockSingleAnalysisIn, StockPortfolioIn, StockPricePreferenceIn, StockSimConfig, StockSimRunIn
@@ -358,6 +358,12 @@ def stock_portfolio_status(user: User = Depends(require_auth)):
 def stock_simulator(period: Literal["7", "30", "90", "all"] = "30",
                     user: User = Depends(require_auth), db: Session = Depends(get_db)):
     return simulator.view(db, user.id, period)
+
+
+@guarded.get("/stocks/trade-plan")
+def stock_trade_plan(response: Response, user: User = Depends(require_auth), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    return trade_plan.view(db, user.id)
 
 
 @guarded.put("/stocks/simulator/config")

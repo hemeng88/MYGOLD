@@ -28,6 +28,7 @@ class Quote:
     ask_size: int
     volume: int
     status: str
+    prev_close: int = 0
 
 
 def _parse(symbol, payload):
@@ -42,8 +43,12 @@ def _parse(symbol, payload):
             return Quote(fields[0], at, last, 0, 0, 0, 0, volume, "00") if last > 0 and volume > 0 else None
         if len(fields) < 33 or last <= 0:
             return None
+        try:
+            prev_close = cents(fields[2])
+        except (InvalidOperation, ValueError, OverflowError):
+            prev_close = 0
         return Quote(fields[0], at, last, cents(fields[11]), int(Decimal(fields[10])),
-                     cents(fields[21]), int(Decimal(fields[20])), volume, fields[32])
+                     cents(fields[21]), int(Decimal(fields[20])), volume, fields[32], prev_close)
     except (ValueError, InvalidOperation, OverflowError):
         return None
 

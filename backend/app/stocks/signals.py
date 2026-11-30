@@ -85,6 +85,8 @@ def queue_scans(mode="intraday", bootstrap=False):
         for row in db.scalars(select(StockResearchPreference)).all():
             try:
                 scopes.add(scope_key(normalize_boards(json.loads(row.boards_json)), row.price_min, row.price_max))
+                if mode == "close":
+                    scopes.add(scope_key(["主板"], row.price_min, row.price_max))
             except (ValueError, TypeError):
                 continue
         if mode == "close":

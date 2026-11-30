@@ -126,7 +126,7 @@ def _evaluate(moment, market_date, quote, raw, stats, plan, board, name, allowed
     return "符合条件，可考虑买入", "已进入观察区，趋势与预设的收益风险条件均满足。"
 
 
-def load_market(code):
+def load_market(code, *, include_financial=True):
     if not _code.fullmatch(code):
         raise LookupError("请输入有效的六位 A 股股票代码。")
     symbol, secid = universe.sina_symbol(code), universe.secid_of(code)
@@ -135,8 +135,9 @@ def load_market(code):
         quote_job = pool.submit(_try, _dated_quote, symbol)
         market_job = pool.submit(_try, fetch_market_trade_date)
         daily_job = pool.submit(_try, research.history, symbol, None, True)
-        finance_job = pool.submit(_try, factors.financial_rows, code)
-        raw, quote, market_date, daily, financial_rows = (job.result() for job in (raw_job, quote_job, market_job, daily_job, finance_job))
+        finance_job = pool.submit(_try, factors.financial_rows, code) if include_financial else None
+        raw, quote, market_date, daily = (job.result() for job in (raw_job, quote_job, market_job, daily_job))
+        financial_rows = finance_job.result() if finance_job else None
     if not raw and not quote:
         raise LookupError("未找到该 A 股的有效行情，检查代码或稍后重试。")
 
@@ -147,7 +148,7 @@ def load_market(code):
     raw = [row for row in raw or [] if row[0] < today or (completed_today and row[0] == today)]
     daily = [(day, close) for day, close in daily or [] if day < today or (completed_today and day == today)]
     stats = research.features(daily)
-    financial = factors.fundamentals(financial_rows or [], moment.date())
+    financial = factors.fundamentals(financial_rows or [], moment.date()) if include_financial else None
     identity = quote or {}
     if not identity.get("name"):
         matches = _try(search_stocks, code) or []

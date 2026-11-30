@@ -1,5 +1,5 @@
 import { Capacitor } from "@capacitor/core";
-import type { AIProfile, AIProfileInput, AIProfileSettings, HoldingAnalysis, SingleStockReview, StockSignals, StockPortfolioConfig, StockPortfolioJob, StockSimConfig, StockSimPeriod, StockSimView } from "./types";
+import type { AIProfile, AIProfileInput, AIProfileSettings, HoldingAnalysis, SingleStockReview, StockSignals, StockPortfolioConfig, StockPortfolioJob, StockSimConfig, StockSimPeriod, StockSimView, StockTradePlan } from "./types";
 import { UNAUTHORIZED_EVENT, clearToken, getToken, setToken } from "./auth";
 import type { FundDetail, FundFavorite, FundList, FundRefreshResult, FundSearchItem, CountdownItem, CountdownPayload, LoginResult, MainboardDetail, MainboardList, MainboardPeriod, MainboardRefreshResult, MainboardSearchItem, Me } from "./types";
 
@@ -76,6 +76,7 @@ export const api = {
   stockPortfolioStatus: (signal: AbortSignal) => request<StockPortfolioJob>("/api/stocks/portfolio-study", { signal }),
   stockSimulator: (period: StockSimPeriod, signal: AbortSignal) =>
     request<StockSimView>(`/api/stocks/simulator?period=${period}`, { signal }),
+  stockTradePlan: (signal: AbortSignal) => request<StockTradePlan>("/api/stocks/trade-plan", { signal, cache: "no-store" }),
   saveStockSimulator: (config: StockSimConfig) =>
     request<{ ok: boolean }>("/api/stocks/simulator/config", {
       method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(config),

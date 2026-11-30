@@ -589,6 +589,42 @@ export interface HoldingAnalysis {
   ai_results: StockAIProfileResult[];
 }
 
+export interface TradePlanBuy {
+  code: string;
+  symbol: string;
+  name: string;
+  close_price: number;
+  watch_low: number;
+  limit_price: number;
+  invalidation: number;
+  lot_value: number;
+  strategy_labels: string[];
+  factor_note: string;
+  status: "reference" | "waiting" | "invalid" | "in_range";
+  note: string;
+  ask: number | null;
+  quote_at: string | null;
+}
+
+export interface TradePlanExit {
+  code: string;
+  secid: string | null;
+  name: string;
+  details: Omit<HoldingAnalysis, "snapshot_id" | "can_analyze" | "analysis_issue" | "ai_results"> | null;
+  issue: string | null;
+}
+
+export interface StockTradePlan {
+  generated_at: string;
+  signal_date: string | null;
+  latest_close: string | null;
+  price_min: number;
+  price_max: number | null;
+  generating: boolean;
+  buys: TradePlanBuy[];
+  exits: TradePlanExit[];
+}
+
 export interface AIProviderPreset {
   id: string;
   label: string;
