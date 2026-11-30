@@ -129,7 +129,7 @@ export function HoldingAnalysisPanel({ code, shares, costPrice, edit }: {
           <Text size="xs" c="dimmed" mt={4}>持仓按填报值计算，可卖股数以券商为准。触及价位时，实际成交还取决于买盘和交易状态。</Text>
         </details>
         <Group align="end" gap="xs">
-          <div style={{ flex: "1 1 190px" }}><AIModelPicker models={models.available} value={models.ids} onChange={models.setChoices} disabled={submitting} /></div>
+          <div style={{ flex: "1 1 190px" }}><AIModelPicker models={result.ai_results} value={models.ids} onChange={models.setChoices} disabled={submitting} /></div>
           {models.available.length ? <Button variant="light" size="xs" loading={submitting || selectedRunning}
             disabled={!result.can_analyze || !pending.length} onClick={() => void analyze()}>
             {models.ids.length && !pending.length ? "所选模型已复核" : `AI 复核 · ${pending.length} 个模型`}

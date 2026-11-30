@@ -114,7 +114,7 @@ export function SingleStockAnalysisModal({ opened, onClose }: { opened: boolean;
             </> : null}
           </Paper>
           <Group align="end" justify="space-between">
-            <div style={{ flex: "1 1 210px" }}><AIModelPicker models={models.available} value={models.ids} onChange={models.setChoices} disabled={!!busy} /></div>
+            <div style={{ flex: "1 1 210px" }}><AIModelPicker models={results} value={models.ids} onChange={models.setChoices} disabled={!!busy} /></div>
             {models.available.length ? <Button variant="light" color="teal" onClick={() => void analyze()} loading={busy === "ai" || selectedRunning}
               disabled={busy === "lookup" || !stock.can_analyze || !pending.length}>
               {models.ids.length && !pending.length ? "所选模型已分析" : `分析这只股票 · ${pending.length} 个模型`}

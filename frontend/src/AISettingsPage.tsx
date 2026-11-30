@@ -18,7 +18,9 @@ function ProfileEditor({ profile, providers, close, onSaved }: {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const preset = providers.find((row) => row.id === draft.provider);
-  const sameEndpoint = profile?.provider === draft.provider && profile?.base_url === draft.base_url.trim().replace(/\/$/, "");
+  const saveAsNew = Boolean(profile && profile.provider !== draft.provider);
+  const profileId = saveAsNew ? undefined : profile?.id;
+  const sameEndpoint = !saveAsNew && profile?.base_url === draft.base_url.trim().replace(/\/$/, "");
   const canKeepKey = Boolean(profile?.configured && sameEndpoint);
   const key = draft.api_key?.trim() || "";
   const canSave = Boolean(draft.model.trim() && draft.base_url.trim() && (canKeepKey || key));
@@ -34,8 +36,8 @@ function ProfileEditor({ profile, providers, close, onSaved }: {
     try {
       // 只提交表单字段，API Key 不参与列表或运行结果的状态。
       const { name, model, provider, base_url, json_mode, token_field } = draft;
-      onSaved(await api.saveAIProfile({ name: profile?.id === "default" ? undefined : name?.trim(),
-        api_key: key || null, model: model.trim(), provider, base_url: base_url.trim(), json_mode, token_field }, profile?.id));
+      onSaved(await api.saveAIProfile({ name: profileId === "default" ? undefined : name?.trim(),
+        api_key: key || null, model: model.trim(), provider, base_url: base_url.trim(), json_mode, token_field }, profileId));
     } catch (err) {
       setError(err instanceof Error ? err.message : "保存失败，请重试。");
     } finally {
@@ -50,15 +52,19 @@ function ProfileEditor({ profile, providers, close, onSaved }: {
         <Select label="服务商预设" data={providers.map((row) => ({ value: row.id, label: row.label }))}
           value={draft.provider} allowDeselect={false} disabled={saving} onChange={(value) => {
             const next = providers.find((row) => row.id === value);
-            if (next && next.id !== draft.provider) setDraft((previous) => ({ ...draftFor(next), name: previous.name }));
+            if (next && next.id !== draft.provider) {
+              if (profile?.provider === next.id) setDraft({ ...profile, api_key: "" });
+              else setDraft((previous) => ({ ...draftFor(next), name: profile ? "" : previous.name }));
+            }
           }} />
+        {saveAsNew ? <Text size="xs" c="dimmed">将添加一套新配置，同时保留「{profile?.name}」。</Text> : null}
         <PasswordInput label="API Key" value={draft.api_key || ""} autoComplete="new-password" disabled={saving}
           placeholder={canKeepKey ? "留空保留已保存的 Key" : "填写该服务商和站点的 Key"}
           onChange={(event) => set("api_key", event.currentTarget.value)} />
         <details key={draft.provider} open={!preset?.base_url || !preset?.default_model || undefined}>
           <summary style={{ cursor: "pointer" }}><Text span size="sm">高级设置{draft.model ? ` · ${draft.model}` : ""}</Text></summary>
           <Stack gap="sm" mt="xs">
-            {profile?.id !== "default" ? <TextInput label="备注名" description="可留空，系统按服务商命名。"
+            {profileId !== "default" ? <TextInput label="备注名" description="可留空，系统按服务商命名。"
               value={draft.name || ""} maxLength={48} disabled={saving} onChange={(event) => set("name", event.currentTarget.value)} /> : null}
             <TextInput label="API Base URL" description="程序会拼接 /chat/completions。"
               value={draft.base_url} disabled={saving} onChange={(event) => setDraft((previous) => ({ ...previous, base_url: event.currentTarget.value, api_key: "" }))} />
@@ -71,7 +77,7 @@ function ProfileEditor({ profile, providers, close, onSaved }: {
         </details>
         <Group justify="end">
           <Button variant="default" onClick={close} disabled={saving}>取消</Button>
-          <Button type="submit" loading={saving} disabled={!canSave}>保存配置</Button>
+          <Button type="submit" loading={saving} disabled={!canSave}>{saveAsNew ? "另存为新配置" : "保存配置"}</Button>
         </Group>
       </Stack>
     </form>
@@ -134,7 +140,7 @@ export function AISettingsPage({ onBack }: { onBack: () => void }) {
         <Button size="xs" onClick={() => setEditor(null)} disabled={!data?.providers.length}>添加配置</Button>
       </Group>
     </Group>
-    <Text size="xs" c="dimmed">在股票页选择要调用的模型。API Key 按账号加密保存，请通过 HTTPS 填写。</Text>
+    <Text size="xs" c="dimmed">每套配置对应一个服务商，在股票页勾选本次要调用的模型。请通过 HTTPS 填写 API Key。</Text>
     {error ? <Alert color="red">{error}<Button variant="subtle" size="compact-xs" onClick={() => void load()}>重试</Button></Alert> : null}
     {!error && !data ? <Loader size="sm" /> : null}
     {data?.profiles.length === 0 ? <Text size="sm" c="dimmed">还没有 AI 配置。选一个服务商预设，填 API Key 即可添加。</Text> : null}

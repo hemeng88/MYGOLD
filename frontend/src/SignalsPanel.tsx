@@ -129,7 +129,7 @@ export function SignalsPanel() {
       {mode !== "close" && data?.stale && data.fetched_at ? <Text size="xs" c="yellow" mb="sm">行情已过期，刷新后再查看。</Text> : null}
       {mode === "intraday" && data?.running ? <Text size="xs" c="dimmed" mb="sm">正在扫描与研究：已读取 {data.progress} 只…</Text> : null}
       {data?.items.length ? <Group align="end" mb="sm" gap="xs">
-        <div style={{ flex: "1 1 210px" }}><AIModelPicker models={models.available} value={models.ids} onChange={models.setChoices} disabled={analyzing} /></div>
+        <div style={{ flex: "1 1 210px" }}><AIModelPicker models={aiResults} value={models.ids} onChange={models.setChoices} disabled={analyzing} /></div>
         {models.available.length ? <Button size="sm" variant="light" color="teal" loading={analyzing || selectedRunning}
           disabled={!canAnalyze} onClick={() => void analyze()}>{analysisLabel}</Button> : null}
       </Group> : null}
