@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { Alert, Badge, Button, Group, Loader, MultiSelect, NumberInput, Paper, SegmentedControl, SimpleGrid, Stack, Switch, Table, Text } from "@mantine/core";
+import { IconRefresh } from "@tabler/icons-react";
 import { api } from "./api";
 import { EquityCurve } from "./EquityCurve";
 import type { StockSimConfig, StockSimPeriod, StockSimPosition, StockSimStrategy, StockSimTrade } from "./types";
@@ -41,9 +42,10 @@ function clock(value: string | null) {
   return value?.replace("T", " ").slice(0, 19) || "—";
 }
 
-function SimConfigForm({ config, disabled, onSave }: {
+function SimConfigForm({ config, disabled, saving, onSave }: {
   config?: StockSimConfig;
   disabled: boolean;
+  saving: boolean;
   onSave: (values: StockSimConfig) => Promise<void>;
 }) {
   const initial = config || defaults;
@@ -84,7 +86,7 @@ function SimConfigForm({ config, disabled, onSave }: {
         label="仅买入通过基本面、行业和大盘检查的候选" />
       <Text size="xs" c="dimmed">止盈、止损或回撤填 0 可关闭对应条件。建账时固定起始资金，后续保存的策略与风控参数在下一轮检查生效。</Text>
       {error ? <Alert color="red" py="xs">{error}</Alert> : null}
-      <Group><Button type="submit" loading={disabled} size="sm">{config ? "保存策略配置" : "创建模拟账户"}</Button></Group>
+      <Group><Button type="submit" disabled={disabled} loading={saving} size="sm">{config ? "保存策略配置" : "创建模拟账户"}</Button></Group>
     </Stack>
   </form>;
 }
@@ -125,8 +127,18 @@ export function StockSimulatorPanel() {
   const [period, setPeriod] = useState<StockSimPeriod>("30");
   const fetchView = useCallback((signal: AbortSignal) => api.stockSimulator(period, signal), [period]);
   const { data, loading, error, reload } = usePolling(fetchView);
-  const [busy, setBusy] = useState<"config" | "run" | null>(null);
+  const [busy, setBusy] = useState<"config" | "run" | "refresh" | null>(null);
   const [failure, setFailure] = useState<string>();
+
+  async function refresh() {
+    setBusy("refresh");
+    setFailure(undefined);
+    try {
+      await reload();
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function submit(action: "config" | "run", send: () => Promise<unknown>) {
     setBusy(action);
@@ -150,13 +162,15 @@ export function StockSimulatorPanel() {
         <Text fw={700}>自动量化模拟盘</Text>
         <Text size="xs" c="dimmed">沪深主板 · 公开行情 · 虚拟资金</Text>
       </div>
-      {account ? <Group gap="xs">
-        <Badge color={account.running ? "teal" : "gray"}>{account.running ? "运行中" : "已暂停"}</Badge>
-        <Button size="xs" variant={account.running ? "light" : "filled"} loading={busy === "run"} disabled={busy === "config"}
+      <Group gap="xs">
+        {account ? <Badge color={account.running ? "teal" : "gray"}>{account.running ? "运行中" : "已暂停"}</Badge> : null}
+        <Button size="xs" variant="default" leftSection={<IconRefresh size={14} aria-hidden="true" />}
+          loading={busy === "refresh"} disabled={busy !== null} onClick={() => void refresh()}>刷新</Button>
+        {account ? <Button size="xs" variant={account.running ? "light" : "filled"} loading={busy === "run"} disabled={busy !== null}
           onClick={() => void submit("run", () => api.setStockSimulatorRunning(!account.running))}>
           {account.running ? "暂停模拟" : "启动模拟"}
-        </Button>
-      </Group> : null}
+        </Button> : null}
+      </Group>
     </Group>
     <Text size="xs" c="dimmed">交易日 09:35–10:00 检查一次入场，信号取上一交易日收盘候选。连续竞价期间约每分钟检查退出，买入当日不可卖出。服务器后台运行。</Text>
     {error || failure ? <Alert color="red" py="xs">{failure || error}</Alert> : null}
@@ -193,7 +207,7 @@ export function StockSimulatorPanel() {
     </Stack> : null}
     {data ? <Paper className="stat-tile" p="sm"><details open={!account || undefined}>
       <summary style={{ cursor: "pointer" }}><Text span size="sm" fw={600}>{account ? "策略、仓位与费率配置" : "设置虚拟资金和策略"}</Text></summary>
-      <SimConfigForm key={JSON.stringify(account?.config || null)} config={account?.config} disabled={busy !== null}
+      <SimConfigForm key={JSON.stringify(account?.config || null)} config={account?.config} disabled={busy !== null} saving={busy === "config"}
         onSave={(values) => submit("config", () => api.saveStockSimulator(values))} />
     </details></Paper> : null}
     <Text size="xs" c="dimmed">按公开买一、卖一和可见数量近似成交，费用另扣滑点和卖出税。停牌、缺报价或可见数量不足时可能跳过或只成交部分。账户估值按报价计，分红送转未单独入账。</Text>
