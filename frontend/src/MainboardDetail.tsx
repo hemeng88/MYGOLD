@@ -248,6 +248,7 @@ export function MainboardDetailModal({
           data={PERIOD_OPTIONS}
           value={period}
           onChange={(value) => setPeriod(value as MainboardPeriod)}
+          aria-label="走势图周期"
         />
         {error ? (
           <Group role="status">

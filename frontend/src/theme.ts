@@ -41,6 +41,9 @@ export const theme = createTheme({
     Button: {
       defaultProps: { radius: "xl" },
     },
+    Modal: {
+      defaultProps: { closeButtonProps: { "aria-label": "关闭弹窗" } },
+    },
     NumberInput: {
       defaultProps: { size: "md" },
     },

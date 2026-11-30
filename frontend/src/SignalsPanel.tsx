@@ -11,7 +11,7 @@ function percent(value: number | null | undefined) {
   return value == null ? "—" : `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
 }
 
-export function SignalsPanel() {
+export function SignalsPanel({ onOpenAISettings }: { onOpenAISettings: () => void }) {
   const [mode, setMode] = useState<"intraday" | "close">("intraday");
   const [page, setPage] = useState<"results" | "settings">("results");
   const [singleOpen, setSingleOpen] = useState(false);
@@ -105,7 +105,7 @@ export function SignalsPanel() {
   }
   return (
     <Paper className="glass" p="md">
-      <SingleStockAnalysisModal opened={singleOpen} onClose={() => setSingleOpen(false)} />
+      <SingleStockAnalysisModal opened={singleOpen} onClose={() => setSingleOpen(false)} onOpenAISettings={onOpenAISettings} />
       <Group justify="space-between" mb="sm">
         <div>
           <Text fw={600}>全 A 股 · 策略观察</Text>
@@ -119,17 +119,18 @@ export function SignalsPanel() {
         </Group>
       </Group>
       <SegmentedControl fullWidth mb="sm" value={mode} onChange={(value) => { setSelectedCodes([]); setMode(value as "intraday" | "close"); }} data={[{ value: "intraday", label: "盘中观察" }, { value: "close", label: "收盘选股" }]} />
-      <Group gap="xs" align="end" mb="sm">
-        <NumberInput label="最低股价（元/股）" value={priceMin} onChange={setPriceMin} min={0} decimalScale={2} w={120} />
-        <NumberInput label="最高股价（留空不限）" value={priceMax} onChange={setPriceMax} min={0.01} decimalScale={2} w={150} />
+      <Group gap="xs" align="end" mb="sm" className="price-filter">
+        <NumberInput label="最低股价（元）" value={priceMin} onChange={setPriceMin} min={0} decimalScale={2} />
+        <NumberInput label="最高股价（留空不限）" value={priceMax} onChange={setPriceMax} min={0.01} decimalScale={2} />
         <Button size="sm" variant="light" loading={savingPrices} onClick={() => void savePrices()}>保存价格范围</Button>
       </Group>
       {mode === "close" ? <Text size="xs" c="dimmed" mb="sm">{data?.running ? "正在确认收盘数据并生成观察池…" : data?.can_generate_close ? "15:30后确认当日日线；生成后保留至下次成功更新。" : "交易日15:30后可生成；当前展示最近保存的观察池。"}</Text> : null}
       {data?.errors.map((message) => <Alert key={message} color="yellow" mb="sm">{message}</Alert>)}
       {mode !== "close" && data?.stale && data.fetched_at ? <Text size="xs" c="yellow" mb="sm">行情已过期，刷新后再查看。</Text> : null}
       {mode === "intraday" && data?.running ? <Text size="xs" c="dimmed" mb="sm">正在扫描与研究：已读取 {data.progress} 只…</Text> : null}
-      {data?.items.length ? <Group align="end" mb="sm" gap="xs">
-        <div style={{ flex: "1 1 210px" }}><AIModelPicker models={aiResults} value={models.ids} onChange={models.setChoices} disabled={analyzing} /></div>
+      {data?.items.length ? <Group align="end" mb="sm" gap="xs" className="ai-analysis-actions">
+        <div className="ai-model-list"><AIModelPicker models={aiResults} value={models.ids} onChange={models.setChoices}
+          disabled={analyzing} onConfigure={onOpenAISettings} /></div>
         {models.available.length ? <Button size="sm" variant="light" color="teal" loading={analyzing || selectedRunning}
           disabled={!canAnalyze} onClick={() => void analyze()}>{analysisLabel}</Button> : null}
       </Group> : null}

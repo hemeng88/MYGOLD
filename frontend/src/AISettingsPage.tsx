@@ -75,7 +75,7 @@ function ProfileEditor({ profile, providers, close, onSaved }: {
               allowDeselect={false} disabled={saving} onChange={(value) => value && set("token_field", value)} />
           </Stack>
         </details>
-        <Group justify="end">
+        <Group className="ai-settings-actions" justify="end">
           <Button variant="default" onClick={close} disabled={saving}>取消</Button>
           <Button type="submit" loading={saving} disabled={!canSave}>{saveAsNew ? "另存为新配置" : "保存配置"}</Button>
         </Group>
@@ -135,7 +135,7 @@ export function AISettingsPage({ onBack }: { onBack: () => void }) {
   return <Paper className="glass" p="md"><Stack gap="sm">
     <Group justify="space-between">
       <Text fw={700}>AI 配置</Text>
-      <Group gap="xs">
+      <Group className="ai-settings-actions" gap="xs">
         <Button variant="subtle" size="xs" onClick={onBack}>返回</Button>
         <Button size="xs" onClick={() => setEditor(null)} disabled={!data?.providers.length}>添加配置</Button>
       </Group>
@@ -147,14 +147,14 @@ export function AISettingsPage({ onBack }: { onBack: () => void }) {
     {data?.profiles.map((profile) => <Paper key={profile.id} className="stat-tile" p="sm">
       <Stack gap="xs">
         <Group justify="space-between">
-          <div>
+          <div className="ai-profile-identity">
             <Text fw={600} size="sm">{profile.name}</Text>
             <Text size="xs" c="dimmed">{profile.model} · {profile.base_url}</Text>
           </div>
           <Badge variant="light" color={profile.configured ? "teal" : "yellow"}>{profile.configured ? "已配置" : "需要更新 Key"}</Badge>
         </Group>
         {notices[profile.id] || profile.error ? <Text size="xs" c={notices[profile.id]?.ok ? "teal" : "red"}>{notices[profile.id]?.message || profile.error}</Text> : null}
-        <Group gap="xs">
+        <Group className="ai-settings-actions" gap="xs">
           <Button variant="light" size="compact-xs" disabled={!!active} onClick={() => setEditor(profile)}>编辑</Button>
           <Button variant="subtle" size="compact-xs" disabled={!!active || !profile.configured} onClick={() => void act(profile, "test")}>测试连接</Button>
           <Button variant="subtle" size="compact-xs" disabled={!!active || !profile.configured} onClick={() => void act(profile, "test-generation")}>验证格式（使用额度）</Button>
@@ -166,7 +166,7 @@ export function AISettingsPage({ onBack }: { onBack: () => void }) {
     <Modal opened={!!removing} onClose={() => { if (!active) setRemoving(null); }} title="删除 AI 配置" centered>
       <Stack gap="sm">
         <Text size="sm">删除「{removing?.name}」会移除这套配置和保存的 API Key。</Text>
-        <Group justify="end">
+        <Group className="ai-settings-actions" justify="end">
           <Button variant="default" size="xs" disabled={!!active} onClick={() => setRemoving(null)}>取消</Button>
           <Button size="xs" color="red" loading={!!active} onClick={() => removing && void act(removing, "delete")}>确认删除</Button>
         </Group>

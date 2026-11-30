@@ -54,10 +54,10 @@ function RemainView({ seconds, compact }: { seconds: number; compact?: boolean }
     { n: parts.seconds, u: "秒" },
   ];
   return (
-    <Group gap={compact ? 8 : 12} wrap="nowrap" justify="center">
+    <Group className={compact ? "countdown-units countdown-units-compact" : "countdown-units"}>
       {cells.map((cell) => (
-        <div key={cell.u} style={{ textAlign: "center", minWidth: compact ? 36 : 48 }}>
-          <Text className={compact ? undefined : "stat-value"} fw={700} style={compact ? { fontSize: 22 } : undefined}>
+        <div key={cell.u}>
+          <Text className={compact ? "countdown-compact-value" : "stat-value"} fw={700}>
             {cell.n}
           </Text>
           <Text size="xs" c="dimmed">{cell.u}</Text>
@@ -259,7 +259,7 @@ export function MiscPanel() {
       <Stack gap={8}>
         {(items || []).map((item) => (
           <Paper key={item.id} className="day-card" p="sm" style={{ cursor: "default" }}>
-            <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
+            <Group className="countdown-entry" justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
               <div style={{ minWidth: 0, flex: 1 }}>
                 <Group gap={6} wrap="wrap">
                   <Text fw={600}>{item.title}</Text>

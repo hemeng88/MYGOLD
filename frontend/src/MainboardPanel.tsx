@@ -225,37 +225,36 @@ export function MainboardPanel() {
             </Paper>
           </SimpleGrid>
 
-          <Group gap="xs" wrap="wrap" align="flex-end">
-            <TextInput
-              size="sm"
-              style={{ flex: "1 1 160px" }}
-              placeholder="搜代码或名称；回车可查全 A 股"
-              value={keyword}
-              onChange={(event) => {
-                searchRevision.current += 1;
-                setSearching(false);
-                setKeyword(event.currentTarget.value);
-                setSearchResults(null);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") void onSearchAll();
-              }}
-              leftSection={<IconSearch size={14} />}
-              aria-label="搜索股票"
-            />
-            <Button
-              size="sm"
-              variant="light"
-              color="gold"
-              loading={searching}
-              onClick={() => void onSearchAll()}
-              leftSection={<IconSearch size={14} />}
-            >
-              查全 A 股
-            </Button>
+          <form onSubmit={(event) => { event.preventDefault(); void onSearchAll(); }}>
+            <Group gap="xs" wrap="nowrap" className="search-row">
+              <TextInput
+                size="sm"
+                className="search-input"
+                placeholder="股票代码或名称"
+                value={keyword}
+                onChange={(event) => {
+                  searchRevision.current += 1;
+                  setSearching(false);
+                  setKeyword(event.currentTarget.value);
+                  setSearchResults(null);
+                }}
+                aria-label="搜索股票"
+              />
+              <Button
+                size="sm"
+                variant="light"
+                color="gold"
+                loading={searching}
+                type="submit"
+                leftSection={<IconSearch size={14} />}
+              >
+                查全 A 股
+              </Button>
+            </Group>
+          </form>
+          <Group gap="xs" align="center" className="mainboard-filters">
             <Select
               size="sm"
-              style={{ width: 150 }}
               data={FILTERS}
               value={filter}
               onChange={(value) => value && setFilter(value as Filter)}
@@ -265,7 +264,6 @@ export function MainboardPanel() {
             />
             <Select
               size="sm"
-              style={{ width: 150 }}
               data={SORTS.map(({ value, label }) => ({ value, label }))}
               value={sort}
               onChange={(value) => value && setSort(value)}

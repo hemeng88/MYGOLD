@@ -13,6 +13,7 @@ import {
   Stack,
   Text,
   TextInput,
+  UnstyledButton,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconPlus, IconRefresh, IconSearch, IconTrash } from "@tabler/icons-react";
@@ -99,9 +100,10 @@ function fundSortMetric(item: FundItem, sortBy: FundSort) {
   };
 }
 
-export function FundsPanel() {
+export function FundsPanel({ onOpenAISettings }: { onOpenAISettings: () => void }) {
   const { data: list, loading, error, reload: loadList } = usePolling(api.funds);
   const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailRevision, setDetailRevision] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [editingCode, setEditingCode] = useState<string | null>(null);
@@ -140,7 +142,7 @@ export function FundsPanel() {
       }
     });
     return () => controller.abort();
-  }, [picked, list]);
+  }, [picked, list, detailRevision]);
 
   useEffect(() => {
     if (!editingCode) {
@@ -274,6 +276,8 @@ export function FundsPanel() {
   };
 
   const items = list?.items || [];
+  const selectedItem = items.find((item) => item.code === picked);
+  const editedItem = items.find((item) => item.code === editingCode);
   const sortedItems = useMemo(() => {
     if (sortBy === "default") return items;
     return items
@@ -318,10 +322,10 @@ export function FundsPanel() {
             {list?.session || "读取时段中"} · 按公示仓位×持仓股涨幅估算
           </Text>
         </div>
-        <Group gap="xs" wrap="nowrap">
+        <Group gap="xs" wrap="nowrap" className="fund-list-controls">
           <Select
             size="sm"
-            style={{ width: 128 }}
+            w={162}
             data={SORT_OPTIONS}
             value={sortBy}
             onChange={(value) => value && setSortBy(value as FundSort)}
@@ -342,7 +346,7 @@ export function FundsPanel() {
         </Group>
       </Group>
 
-      <Group gap="xs" mb="sm" wrap="wrap">
+      <Group gap="xs" mb="sm">
         <Button
           variant="light"
           color="gold"
@@ -353,36 +357,18 @@ export function FundsPanel() {
         >
           重拉全部季报持仓
         </Button>
-        <Text size="xs" c="dimmed">
-          一次更新所有收藏基金的公示持仓、净值和行情，可能需要一些时间。
-        </Text>
       </Group>
 
       <Text fw={600} size="sm" mb={4}>添加基金或股票</Text>
-      <Text size="xs" c="dimmed" mb="xs">搜索代码或名称，在结果中点击“添加”。股票会按实时行情计算涨跌，也可以填写持仓股数和成本价。</Text>
-      <Group gap="xs" mb="sm" wrap="nowrap">
-        <TextInput
-          style={{ flex: 1 }}
-          size="sm"
-          placeholder="基金或股票代码/名称，例如 161725 / 贵州茅台"
-          value={keyword}
-          onChange={(event) => setKeyword(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") onSearch();
-          }}
-          aria-label="搜索基金或股票"
-        />
-        <Button
-          variant="light"
-          color="gold"
-          size="sm"
-          loading={searching}
-          onClick={onSearch}
-          leftSection={<IconSearch size={14} />}
-        >
-          搜索
-        </Button>
-      </Group>
+      <form onSubmit={(event) => { event.preventDefault(); void onSearch(); }}>
+        <Group gap="xs" mb="sm" wrap="nowrap" className="search-row">
+          <TextInput className="search-input" size="sm" placeholder="代码或名称" value={keyword}
+            onChange={(event) => setKeyword(event.currentTarget.value)} aria-label="搜索基金或股票" />
+          <Button type="submit" variant="light" color="gold" size="sm" loading={searching} leftSection={<IconSearch size={14} />}>
+            搜索
+          </Button>
+        </Group>
+      </form>
 
       {totals ? (
         <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs" mb="sm">
@@ -518,122 +504,127 @@ export function FundsPanel() {
       <Modal
         opened={picked !== null}
         onClose={() => setPicked(null)}
-        title={`${items.find((item) => item.code === picked)?.asset_type === "stock" ? "股票详情" : "基金详情"} · ${items.find((item) => item.code === picked)?.name || picked || ""}`}
+        title={`${selectedItem?.asset_type === "stock" ? "股票详情" : "基金详情"} · ${selectedItem?.name || picked || ""}`}
         size="lg"
         centered
       >
-      {picked && detailError ? (
-        <Group mt="sm" role="status">
-          <Text size="sm" c="red">{detailError}</Text>
-          <Button size="compact-xs" variant="subtle" onClick={() => void loadList()}>重试</Button>
-        </Group>
-      ) : null}
-      {picked && !detailError && detail?.fund?.code !== picked ? <Skeleton mt="md" height={100} /> : null}
-      {picked && detail?.fund?.code === picked ? (
-        <Stack gap="sm" mt="md">
-          {detail.fund.asset_type === "stock" ? <HoldingAnalysisPanel key={`${picked}:${detail.fund.shares}:${detail.fund.cost_price}`} code={picked}
-            shares={detail.fund.shares} costPrice={detail.fund.cost_price} edit={() => setEditingCode(picked)} /> : null}
-          <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
-            <Paper className="stat-tile" p="xs">
-              <Text size="xs" c="dimmed">
-                估算涨跌
-              </Text>
-              <Text fw={600} size="sm" c={tone(detail.fund.estimate_pct)}>
-                {detail.fund.estimate_pct == null ? "—" : `${signed(detail.fund.estimate_pct)}%`}
-              </Text>
-            </Paper>
-            <Paper className="stat-tile" p="xs">
-              <Text size="xs" c="dimmed">
-                保守估算
-              </Text>
-              <Text fw={600} size="sm" c={tone(detail.fund.conservative_pct)}>
-                {detail.fund.conservative_pct == null ? "—" : `${signed(detail.fund.conservative_pct)}%`}
-              </Text>
-            </Paper>
-            <Paper className="stat-tile" p="xs">
-              <Text size="xs" c="dimmed">
-                覆盖仓位
-              </Text>
-              <Text fw={600} size="sm">
-                {detail.fund.covered_pct == null ? "—" : `${fmt(detail.fund.covered_pct, 1)}%`}
-              </Text>
-            </Paper>
-            <Paper className="stat-tile" p="xs">
-              <Text size="xs" c="dimmed">
-                {detail.fund.is_cash_fund ? "万份收益" : "估算净值"}
-              </Text>
-              <Text fw={600} size="sm">
-                {detail.fund.is_cash_fund ? fmt(detail.fund.yield_10k, 4) : fmt(detail.fund.estimate_nav, 4)}
-              </Text>
-            </Paper>
-          </SimpleGrid>
-
-          <Text size="xs" c="dimmed">
-            保守估算把没公示的仓位当成不动，估算涨跌则假设它们和重仓股同步。
-            {detail.fund.report_label ? ` 持仓为 ${detail.fund.report_label} 报告。` : ""}
-            {detail.fund.nav_date ? ` 官方净值 ${detail.fund.nav_date}：${fmt(detail.fund.nav, 4)}。` : ""}
-          </Text>
-          {detail.fund.message ? (
-            <Text size="xs" c={detail.fund.stale ? "yellow" : "dimmed"}>
-              {detail.fund.message}
-            </Text>
-          ) : null}
-
-          <Group justify="space-between" align="center">
-            <Text size="xs" fw={600}>
-              {detail.fund.asset_type === "stock" ? "实时行情" : `公示重仓 ${detail.holdings.length} 只`}
-            </Text>
+        {picked && detailError ? (
+          <Group mt="sm" role="status">
+            <Text size="sm" c="red">{detailError}</Text>
+            <Button size="compact-xs" variant="subtle" onClick={() => setDetailRevision((revision) => revision + 1)}>重试</Button>
           </Group>
+        ) : null}
+        {picked && !detailError && detail?.fund?.code !== picked ? <Skeleton mt="md" height={100} /> : null}
+        {picked && detail?.fund?.code === picked ? (
+          <Stack gap="sm" mt="xs">
+            {detail.fund.asset_type === "stock" ? <>
+              <SimpleGrid cols={2} spacing="xs">
+                <Paper className="stat-tile" p="xs"><Text size="xs" c="dimmed">最近报价</Text>
+                  <Text size="sm" fw={600}>{detail.fund.estimate_nav == null ? "—" : `${fmt(detail.fund.estimate_nav)} 元`}</Text></Paper>
+                <Paper className="stat-tile" p="xs"><Text size="xs" c="dimmed">涨跌幅</Text>
+                  <Text size="sm" fw={600} c={tone(detail.fund.estimate_pct)}>{detail.fund.estimate_pct == null ? "—" : `${signed(detail.fund.estimate_pct)}%`}</Text></Paper>
+              </SimpleGrid>
+              <HoldingAnalysisPanel key={`${picked}:${detail.fund.shares}:${detail.fund.cost_price}`} code={picked}
+                shares={detail.fund.shares} costPrice={detail.fund.cost_price} edit={() => setEditingCode(picked)}
+                onOpenAISettings={onOpenAISettings} />
+            </> : <>
+              <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
+                <Paper className="stat-tile" p="xs">
+                  <Text size="xs" c="dimmed">
+                    估算涨跌
+                  </Text>
+                  <Text fw={600} size="sm" c={tone(detail.fund.estimate_pct)}>
+                    {detail.fund.estimate_pct == null ? "—" : `${signed(detail.fund.estimate_pct)}%`}
+                  </Text>
+                </Paper>
+                <Paper className="stat-tile" p="xs">
+                  <Text size="xs" c="dimmed">
+                    保守估算
+                  </Text>
+                  <Text fw={600} size="sm" c={tone(detail.fund.conservative_pct)}>
+                    {detail.fund.conservative_pct == null ? "—" : `${signed(detail.fund.conservative_pct)}%`}
+                  </Text>
+                </Paper>
+                <Paper className="stat-tile" p="xs">
+                  <Text size="xs" c="dimmed">
+                    覆盖仓位
+                  </Text>
+                  <Text fw={600} size="sm">
+                    {detail.fund.covered_pct == null ? "—" : `${fmt(detail.fund.covered_pct, 1)}%`}
+                  </Text>
+                </Paper>
+                <Paper className="stat-tile" p="xs">
+                  <Text size="xs" c="dimmed">
+                    {detail.fund.is_cash_fund ? "万份收益" : "估算净值"}
+                  </Text>
+                  <Text fw={600} size="sm">
+                    {detail.fund.is_cash_fund ? fmt(detail.fund.yield_10k, 4) : fmt(detail.fund.estimate_nav, 4)}
+                  </Text>
+                </Paper>
+              </SimpleGrid>
 
-          <Stack gap={6}>
-            {detail.holdings.map((row) => (
-              <Paper key={row.secid} className="stat-tile" p="xs">
-                <Group justify="space-between" wrap="nowrap" gap="xs">
-                  <div style={{ minWidth: 0 }}>
-                    <Group gap={6} wrap="nowrap">
-                      <Text size="sm" fw={600} truncate>
-                        {row.name}
-                      </Text>
-                      {row.market ? (
-                        <Badge size="xs" variant="light" color="gray">
-                          {row.market}
-                        </Badge>
-                      ) : null}
+              <Text size="xs" c="dimmed">
+                保守估算把没公示的仓位当成不动，估算涨跌则假设它们和重仓股同步。
+                {detail.fund.report_label ? ` 持仓为 ${detail.fund.report_label} 报告。` : ""}
+                {detail.fund.nav_date ? ` 官方净值 ${detail.fund.nav_date}：${fmt(detail.fund.nav, 4)}。` : ""}
+              </Text>
+              <Group justify="space-between" align="center">
+                <Text size="xs" fw={600}>
+                  {`公示重仓 ${detail.holdings.length} 只`}
+                </Text>
+              </Group>
+
+              <Stack gap={6}>
+                {detail.holdings.map((row) => (
+                  <Paper key={row.secid} className="stat-tile" p="xs">
+                    <Group justify="space-between" wrap="nowrap" gap="xs">
+                      <div style={{ minWidth: 0 }}>
+                        <Group gap={6} wrap="nowrap">
+                          <Text size="sm" fw={600} truncate>
+                            {row.name}
+                          </Text>
+                          {row.market ? (
+                            <Badge size="xs" variant="light" color="gray">
+                              {row.market}
+                            </Badge>
+                          ) : null}
+                        </Group>
+                        <Text size="xs" c="dimmed">
+                          {row.code} · 占净值{fmt(row.weight_pct, 2)}%
+                        </Text>
+                      </div>
+                      <div style={{ textAlign: "right", flexShrink: 0 }}>
+                        <Text size="sm" fw={600} c={tone(row.change_pct)}>
+                          {row.change_pct == null ? "无报价" : `${signed(row.change_pct)}%`}
+                        </Text>
+                        <Text size="xs" c={tone(row.contrib_pct)}>
+                          {row.contrib_pct == null ? "—" : `贡献${signed(row.contrib_pct, 3)}pt`}
+                        </Text>
+                      </div>
                     </Group>
-                    <Text size="xs" c="dimmed">
-                      {row.code} · 占净值{fmt(row.weight_pct, 2)}%
-                    </Text>
-                  </div>
-                  <div style={{ textAlign: "right", flexShrink: 0 }}>
-                    <Text size="sm" fw={600} c={tone(row.change_pct)}>
-                      {row.change_pct == null ? "无报价" : `${signed(row.change_pct)}%`}
-                    </Text>
-                    <Text size="xs" c={tone(row.contrib_pct)}>
-                      {row.contrib_pct == null ? "—" : `贡献${signed(row.contrib_pct, 3)}pt`}
-                    </Text>
-                  </div>
-                </Group>
-              </Paper>
-            ))}
+                  </Paper>
+                ))}
+              </Stack>
+            </>}
+            {detail.fund.message ? <Text size="xs" c={detail.fund.stale ? "yellow" : "dimmed"}>{detail.fund.message}</Text> : null}
           </Stack>
-        </Stack>
-      ) : null}
+        ) : null}
       </Modal>
       <Modal
         opened={editingCode !== null}
         onClose={() => setEditingCode(null)}
-        title={`修改持仓 · ${items.find((item) => item.code === editingCode)?.name || editingCode || ""}`}
+        title={`修改持仓 · ${editedItem?.name || editingCode || ""}`}
         centered
       >
         <Stack gap="sm">
           <Text size="sm" c="dimmed">
-            修改份额和成本价后，基金卡片上的盈亏会同步更新。两个输入都留空则只保留收藏。
+            股数或份额和成本价都留空时，只保留收藏。
           </Text>
           <SimpleGrid cols={2} spacing="xs">
             <NumberInput
               size="sm"
-              label={items.find((item) => item.code === editingCode)?.asset_type === "stock" ? "持有股数" : "持有份额"}
-              placeholder={items.find((item) => item.code === editingCode)?.asset_type === "stock" ? "例如 100" : "例如 1000"}
+              label={editedItem?.asset_type === "stock" ? "持有股数" : "持有份额"}
+              placeholder={editedItem?.asset_type === "stock" ? "例如 100" : "例如 1000"}
               min={0}
               step={100}
               decimalScale={4}
@@ -644,7 +635,7 @@ export function FundsPanel() {
             <NumberInput
               size="sm"
               label="成本价"
-              placeholder={items.find((item) => item.code === editingCode)?.asset_type === "stock" ? "元/股" : "元/份"}
+              placeholder={editedItem?.asset_type === "stock" ? "元/股" : "元/份"}
               min={0}
               decimalScale={4}
               hideControls
@@ -676,38 +667,25 @@ function FundRow({
   onEdit: () => void;
   onRemove: () => void;
 }) {
-  const confidence = CONFIDENCE[item.confidence] || CONFIDENCE.low;
+  const confidence = item.asset_type === "stock" ? { label: "股票", color: "blue" } : CONFIDENCE[item.confidence] || CONFIDENCE.low;
   const sortMetric = fundSortMetric(item, sortBy);
   return (
-    <Paper className={active ? "day-card day-card-active" : "day-card"} p="sm" onClick={onPick}>
+    <Paper className={`day-card fund-card${active ? " day-card-active" : ""}`} p="sm" onClick={onPick}>
       <Group className="fund-row-main" justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
         <div style={{ minWidth: 0 }}>
           <Group gap={6} wrap="wrap">
-            <Text fw={600} truncate>
-              {item.name}
-            </Text>
+            <UnstyledButton type="button" className="fund-card-name" aria-label={`查看${item.asset_type === "stock" ? "股票" : "基金"}详情 ${item.name}`}>
+              <Text component="span" fw={600}>{item.name}</Text>
+            </UnstyledButton>
             <Badge size="xs" variant="light" color={confidence.color}>
               {confidence.label}
             </Badge>
           </Group>
           <Text size="xs" c="dimmed" mt={4}>
             {displayCode(item.code)}
-            {item.covered_pct != null ? ` · 覆盖${fmt(item.covered_pct, 1)}%` : ""}
+            {item.asset_type !== "stock" && item.covered_pct != null ? ` · 覆盖${fmt(item.covered_pct, 1)}%` : ""}
             {item.report_label ? ` · ${item.report_label}` : ""}
           </Text>
-          <Button
-            mt="xs"
-            size="compact-xs"
-            variant="light"
-            color="gold"
-            aria-label={`编辑持仓 ${item.name}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onEdit();
-            }}
-          >
-            编辑持仓
-          </Button>
           {item.ready && (item.lead_name || item.drag_name) ? (
             <Text size="xs" c="dimmed" mt={2}>
               {item.lead_name ? `领涨${item.lead_name}` : ""}
@@ -721,53 +699,57 @@ function FundRow({
             </Text>
           ) : null}
         </div>
-        <Group className="fund-row-actions" gap={4} wrap="nowrap" align="flex-start">
-          <div style={{ textAlign: "right" }}>
-            <Text size="xs" c="dimmed">{sortMetric.label}</Text>
-            <Text
-              fw={700}
-              c={sortMetric.label === "成本金额" ? undefined : tone(sortMetric.value)}
-            >
-              {sortMetric.value == null
-                ? "—"
-                : sortMetric.amount
-                  ? `${sortMetric.signedAmount ? money(sortMetric.value) : fmt(sortMetric.value, 0)} 元`
-                  : `${signed(sortMetric.value)}%`}
-            </Text>
-            {item.shares && item.cost ? (
-              <>
-                {sortBy !== "cost" ? (
-                  <Text size="xs" c="dimmed">成本 {fmt(item.cost, 0)} 元</Text>
-                ) : null}
-                {sortBy !== "today_pnl" ? (
-                  <Text size="sm" fw={600} c={tone(item.today_pnl)}>
-                    今日{money(item.today_pnl)} 元
-                  </Text>
-                ) : null}
-                {sortBy !== "total_pnl" ? (
-                  <Text size="xs" c={tone(item.total_pnl)}>
-                    累计{money(item.total_pnl)} 元
-                  </Text>
-                ) : null}
-              </>
-            ) : (
-              <Text size="xs" c="dimmed">
-                {item.estimate_nav != null ? `估${fmt(item.estimate_nav, 4)}` : fmt(item.nav, 4)}
-              </Text>
-            )}
-          </div>
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            onClick={(event) => {
-              event.stopPropagation();
-              onRemove();
-            }}
-            aria-label={`取消收藏 ${item.name}`}
+        <div className="fund-card-metrics">
+          <Text size="xs" c="dimmed">{sortMetric.label}</Text>
+          <Text
+            fw={700}
+            c={sortMetric.label === "成本金额" ? undefined : tone(sortMetric.value)}
           >
-            <IconTrash size={16} />
-          </ActionIcon>
-        </Group>
+            {sortMetric.value == null
+              ? "—"
+              : sortMetric.amount
+                ? `${sortMetric.signedAmount ? money(sortMetric.value) : fmt(sortMetric.value, 0)} 元`
+                : `${signed(sortMetric.value)}%`}
+          </Text>
+          {item.shares && item.cost ? (
+            <>
+              {sortBy !== "cost" ? (
+                <Text size="xs" c="dimmed">成本 {fmt(item.cost, 0)} 元</Text>
+              ) : null}
+              {sortBy !== "today_pnl" ? (
+                <Text size="sm" fw={600} c={tone(item.today_pnl)}>
+                  今日{money(item.today_pnl)} 元
+                </Text>
+              ) : null}
+              {sortBy !== "total_pnl" ? (
+                <Text size="xs" c={tone(item.total_pnl)}>
+                  累计{money(item.total_pnl)} 元
+                </Text>
+              ) : null}
+            </>
+          ) : (
+            <Text size="xs" c="dimmed">
+              {item.estimate_nav != null ? `估${fmt(item.estimate_nav, 4)}` : fmt(item.nav, 4)}
+            </Text>
+          )}
+        </div>
+      </Group>
+      <Group className="fund-card-controls" justify="space-between" gap="xs" mt={4}>
+        <Button size="xs" variant="subtle" aria-label={`编辑持仓 ${item.name}`} onClick={(event) => {
+          event.stopPropagation();
+          onEdit();
+        }}>编辑持仓</Button>
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          onClick={(event) => {
+            event.stopPropagation();
+            onRemove();
+          }}
+          aria-label={`取消收藏 ${item.name}`}
+        >
+          <IconTrash size={16} />
+        </ActionIcon>
       </Group>
     </Paper>
   );

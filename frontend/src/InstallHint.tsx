@@ -21,14 +21,16 @@ export function InstallHint() {
   }, []);
 
   if (!show) return null;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
   return (
-    <Paper className="glass" p="sm" mb="md">
+    <Paper className="glass" p="sm" mt="sm">
       <Text size="sm" fw={600}>
-        加到 iPhone 主屏幕
+        添加到主屏幕
       </Text>
       <Text size="xs" c="dimmed" mt={4}>
-        用 Safari 打开这个网站，点底部分享，再选「添加到主屏幕」。之后像 App 一样点图标进来，数据还在这台服务器上。
+        {ios ? "在 Safari 打开分享菜单，选择「添加到主屏幕」。" : "在浏览器菜单选择「添加到主屏幕」或「安装应用」。"}
       </Text>
       <Button
         size="xs"

@@ -1,6 +1,12 @@
 :root {
   --bg: #090806;
   --gold: #d4af37;
+  --app-safe-top: env(safe-area-inset-top, 0px);
+  --app-safe-right: env(safe-area-inset-right, 0px);
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-safe-left: env(safe-area-inset-left, 0px);
+  --app-nav-gap: 12px;
+  --app-nav-height: 56px;
 }
 
 html,
@@ -22,7 +28,7 @@ body {
 .app-shell {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 28px 24px 48px;
+  padding: 28px 24px 12px;
 }
 
 .eyebrow {
@@ -106,7 +112,7 @@ body {
 
 .app-shell-mobile {
   max-width: 100%;
-  padding: 12px 14px 24px;
+  padding: calc(10px + var(--app-safe-top)) max(12px, var(--app-safe-right)) 12px max(12px, var(--app-safe-left));
 }
 
 .app-shell-mobile .brand {
@@ -132,12 +138,107 @@ body {
 }
 
 .app-header {
+  margin-bottom: 16px;
+}
+
+.app-shell-mobile .app-header {
+  margin-bottom: 6px;
+}
+
+.app-heading {
+  min-width: 0;
+}
+
+.app-header-actions {
   flex-shrink: 0;
+}
+
+.app-ai-button {
+  min-height: 44px;
 }
 
 .app-main {
   min-width: 0;
-  padding-bottom: 78px;
+  padding-bottom: calc(var(--app-nav-height) + 2 * var(--app-nav-gap) + var(--app-safe-bottom));
+}
+
+.search-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.search-row > button {
+  flex-shrink: 0;
+}
+
+.fund-card-name,
+.fund-card-metrics {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fund-card-name {
+  max-width: 100%;
+  border-radius: 3px;
+}
+
+.fund-card-metrics {
+  max-width: 56%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.fund-card-controls > :first-child {
+  padding-inline: 8px;
+}
+
+.price-filter .mantine-NumberInput-root {
+  flex: 0 1 160px;
+  min-width: 0;
+}
+
+.mainboard-filters .mantine-Select-root {
+  flex: 0 1 150px;
+  min-width: 0;
+}
+
+.countdown-units {
+  display: grid;
+  width: min(100%, 320px);
+  margin-inline: auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.countdown-units-compact {
+  width: min(100%, 190px);
+  margin-inline: 0;
+}
+
+.countdown-compact-value {
+  font-size: 20px;
+}
+
+.ai-model-list {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+
+.ai-profile-identity,
+.ai-model-option .mantine-Checkbox-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ai-config-link {
+  padding-inline: 4px;
+}
+
+.sim-mobile-list {
+  display: none;
 }
 
 .day-scroll-x {
@@ -264,67 +365,18 @@ body {
 
 /* iPhone Pro 等 390px 左右窄屏：给正文和卡片留出稳定的可用宽度。 */
 @media (max-width: 430px) {
-  .app-shell-mobile {
-    padding: 8px 10px calc(88px + env(safe-area-inset-bottom, 0px));
-  }
-
   .app-shell-mobile .glass {
     padding: 12px !important;
     border-radius: 16px;
   }
 
-  .app-shell-mobile .app-header {
-    margin-bottom: 8px !important;
-  }
-
-  .app-shell-mobile .app-header .mantine-ActionIcon-root {
-    width: 34px;
-    height: 34px;
-  }
-
-  .app-shell-mobile .mantine-Group-root {
-    max-width: 100%;
-  }
-
   .app-shell-mobile .fund-row-main {
-    gap: 6px;
+    gap: 8px;
   }
 
   .app-shell-mobile .fund-row-main > :first-child {
     min-width: 0;
     flex: 1 1 auto;
-  }
-
-  .app-shell-mobile .fund-row-actions {
-    min-width: 86px;
-    gap: 2px;
-  }
-
-  .app-shell-mobile .fund-row-actions .mantine-Text-root {
-    white-space: nowrap;
-  }
-
-  .app-shell-mobile .feature-tabs .mantine-Tabs-list {
-    left: 8px;
-    right: 8px;
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-    gap: 2px;
-    padding: 4px;
-    border-radius: 13px;
-  }
-
-  .app-shell-mobile .feature-tabs .mantine-Tabs-tab {
-    min-height: 38px;
-    padding-inline: 2px;
-    font-size: 10px;
-  }
-
-  .app-shell-mobile .feature-tabs .mantine-Tabs-tabSection {
-    margin-inline-end: 2px;
-  }
-
-  .app-shell-mobile .mantine-Modal-content {
-    max-width: calc(100vw - 20px);
   }
 }
 
@@ -337,7 +389,7 @@ body {
     font-size: 34px !important;
   }
 
-  input,
+  input:not([type="radio"]):not([type="checkbox"]),
   select,
   textarea {
     font-size: 16px !important;
@@ -348,58 +400,22 @@ html.native-app .price-pair {
   grid-template-columns: 1fr;
 }
 
-html.native-app .app-shell-mobile {
-  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px calc(88px + env(safe-area-inset-bottom, 0px));
-}
-
-html.native-app .app-main {
-  min-width: 0;
-}
-
-html.native-app .mantine-Notifications-root {
-  top: calc(8px + env(safe-area-inset-top, 0px)) !important;
-  pointer-events: none;
-}
-
-html.native-app .mantine-Notification-root {
-  pointer-events: auto;
-}
-
-html.native-app .mantine-Modal-inner {
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-html.native-app .mantine-Popover-dropdown {
-  max-width: calc(100vw - 24px);
-}
-
 .feature-tabs .mantine-Tabs-list {
   position: fixed;
   left: max(12px, calc((100vw - 1280px) / 2 + 24px));
   right: max(12px, calc((100vw - 1280px) / 2 + 24px));
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--app-nav-gap) + var(--app-safe-bottom));
   z-index: 10;
   gap: 6px;
   padding: 5px;
   border: 1px solid rgba(212, 175, 55, 0.14);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(26, 22, 16, 0.94);
   backdrop-filter: blur(18px);
 }
 
 .feature-tabs {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100svh - 150px);
-}
-
-.feature-tabs .mantine-Tabs-panel {
-  flex: 1;
-}
-
-.feature-tabs .mantine-Tabs-list {
-  margin-top: auto;
+  min-width: 0;
 }
 
 .feature-tabs .mantine-Tabs-tab {
@@ -420,14 +436,142 @@ html.native-app .mantine-Popover-dropdown {
   background: var(--gold);
 }
 
+.app-shell-mobile .feature-tabs .mantine-Tabs-list {
+  left: max(8px, var(--app-safe-left));
+  right: max(8px, var(--app-safe-right));
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  padding: 4px;
+}
+
+.app-shell-mobile .feature-tabs .mantine-Tabs-tab {
+  min-width: 0;
+  min-height: 46px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 1px;
+  font-size: clamp(10px, 2.65vw, 12px);
+  line-height: 1.2;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.app-shell-mobile .feature-tabs .mantine-Tabs-tabSection {
+  margin: 0;
+}
+
+.app-notifications {
+  pointer-events: none;
+}
+
+.app-notifications .mantine-Notification-closeButton {
+  pointer-events: auto;
+}
+
 @media (max-width: 52em) {
-  .feature-tabs .mantine-Tabs-tab {
-    min-height: 40px;
-    padding-inline: 8px;
-    font-size: 12px;
+  .app-notifications[data-position="top-center"] {
+    top: auto;
+    bottom: calc(var(--app-nav-height) + var(--app-nav-gap) + 8px + var(--app-safe-bottom));
   }
 
-  .feature-tabs .mantine-Tabs-tabSection {
-    margin-inline-end: 5px;
+  .mantine-Modal-inner {
+    padding: calc(10px + var(--app-safe-top)) max(10px, var(--app-safe-right))
+      calc(10px + var(--app-safe-bottom)) max(10px, var(--app-safe-left));
+  }
+
+  .mantine-Modal-content {
+    --modal-content-max-height: calc(100dvh - 20px - var(--app-safe-top) - var(--app-safe-bottom));
+  }
+
+  .mantine-Modal-header {
+    gap: 6px;
+    padding: 4px 12px;
+  }
+
+  .mantine-Modal-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+
+  .mantine-Modal-close {
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  .mantine-Modal-body {
+    min-width: 0;
+    padding-inline: 12px;
+  }
+
+  .mantine-Popover-dropdown {
+    max-width: calc(100vw - 20px - var(--app-safe-left) - var(--app-safe-right));
+  }
+
+  .search-row .mantine-Input-input,
+  .search-row > button,
+  .fund-list-controls .mantine-Input-input,
+  .fund-list-controls > button,
+  .fund-card-controls > button,
+  .ai-settings-actions > button,
+  .ai-analysis-actions > button,
+  .ai-config-link {
+    min-height: 44px;
+  }
+
+  .fund-card-controls > .mantine-ActionIcon-root {
+    min-width: 44px;
+  }
+
+  .ai-model-option .mantine-Checkbox-body {
+    align-items: center;
+  }
+
+  .ai-model-option .mantine-Checkbox-label {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+  }
+}
+
+@media (max-width: 40em) {
+  .price-filter,
+  .mainboard-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .price-filter > button,
+  .ai-analysis-actions > button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .price-filter > button {
+    grid-column: 1 / -1;
+  }
+
+  .countdown-entry {
+    flex-wrap: wrap;
+  }
+
+  .sim-desktop-table {
+    display: none;
+  }
+
+  .sim-mobile-list {
+    display: flex;
+  }
+
+  .sim-mobile-list > article {
+    border-top: 1px solid rgba(212, 175, 55, 0.14);
+    padding-block: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .sim-mobile-list > article:last-child {
+    padding-bottom: 0;
   }
 }

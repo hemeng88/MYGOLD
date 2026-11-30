@@ -94,14 +94,24 @@ function SimConfigForm({ config, disabled, saving, onSave }: {
 function Positions({ rows }: { rows: StockSimPosition[] }) {
   return <Paper className="stat-tile" p="sm">
     <Text size="sm" fw={600} mb="xs">当前持仓</Text>
-    {rows.length ? <Table.ScrollContainer minWidth={600}><Table verticalSpacing={6} fz="xs">
+    {rows.length ? <><Table.ScrollContainer className="sim-desktop-table" minWidth={600}><Table verticalSpacing={6} fz="xs">
       <Table.Thead><Table.Tr>{["股票", "股数", "均价 / 最新价", "浮动盈亏", "最新报价"].map((label) => <Table.Th key={label}>{label}</Table.Th>)}</Table.Tr></Table.Thead>
       <Table.Tbody>{rows.map((row) => <Table.Tr key={row.symbol}>
         <Table.Td>{row.name} · {row.code}{row.exit_reason ? <Text size="xs" c="orange">等待卖出 · {row.exit_reason}</Text> : null}</Table.Td>
         <Table.Td>{number.format(row.shares)}</Table.Td><Table.Td>{row.avg_cost.toFixed(3)} / {row.price.toFixed(2)}</Table.Td>
         <Table.Td>{money.format(row.pnl)}</Table.Td><Table.Td>{clock(row.marked_at)}</Table.Td>
       </Table.Tr>)}</Table.Tbody>
-    </Table></Table.ScrollContainer> : <Text size="xs" c="dimmed">暂无持仓。</Text>}
+    </Table></Table.ScrollContainer>
+      <Stack className="sim-mobile-list" gap={0}>
+        {rows.map((row) => <article key={row.symbol}>
+          <Group justify="space-between" gap={4}><Text fw={600} size="sm">{row.name} · {row.code}</Text>
+            <Text fw={600} size="sm" c={row.pnl > 0 ? "red" : row.pnl < 0 ? "teal" : "dimmed"}>{money.format(row.pnl)}</Text></Group>
+          <Text size="xs" c="dimmed">{number.format(row.shares)} 股 · 均价 {row.avg_cost.toFixed(3)} · 最新价 {row.price.toFixed(2)}</Text>
+          <Text size="xs" c="dimmed">报价 {clock(row.marked_at)}</Text>
+          {row.exit_reason ? <Text size="xs" c="orange">等待卖出 · {row.exit_reason}</Text> : null}
+        </article>)}
+      </Stack>
+    </> : <Text size="xs" c="dimmed">暂无持仓。</Text>}
   </Paper>;
 }
 
@@ -110,7 +120,7 @@ function Trades({ rows, count }: { rows: StockSimTrade[]; count: number }) {
     <Group justify="space-between" mb="xs"><Text size="sm" fw={600}>阶段成交</Text>
       <Text size="xs" c="dimmed">{count > rows.length ? `显示最近 ${rows.length} 笔，共 ${count} 笔` : `${count} 笔`}</Text>
     </Group>
-    {rows.length ? <Table.ScrollContainer minWidth={760}><Table verticalSpacing={6} fz="xs">
+    {rows.length ? <><Table.ScrollContainer className="sim-desktop-table" minWidth={760}><Table verticalSpacing={6} fz="xs">
       <Table.Thead><Table.Tr>{["成交时间", "方向 / 股票", "股数 × 价格", "费用", "已实现盈亏", "触发依据"].map((label) => <Table.Th key={label}>{label}</Table.Th>)}</Table.Tr></Table.Thead>
       <Table.Tbody>{rows.map((row) => <Table.Tr key={row.id}>
         <Table.Td>{clock(row.filled_at)}<Text size="xs" c="dimmed">报价 {row.quoted_at.slice(11, 19)}</Text></Table.Td>
@@ -119,7 +129,18 @@ function Trades({ rows, count }: { rows: StockSimTrade[]; count: number }) {
         <Table.Td>{money.format(row.fees)}</Table.Td><Table.Td>{row.realized === null ? "—" : money.format(row.realized)}</Table.Td>
         <Table.Td>{row.reason}{row.signal_day ? <Text size="xs" c="dimmed">{row.signal_day} 的收盘信号</Text> : null}</Table.Td>
       </Table.Tr>)}</Table.Tbody>
-    </Table></Table.ScrollContainer> : <Text size="xs" c="dimmed">这个阶段还没有成交。</Text>}
+    </Table></Table.ScrollContainer>
+      <Stack className="sim-mobile-list" gap={0}>
+        {rows.map((row) => <article key={row.id}>
+          <Group gap="xs"><Badge variant="light" color={row.side === "buy" ? "red" : "teal"}>{row.side === "buy" ? "买入" : "卖出"}</Badge>
+            <Text fw={600} size="sm">{row.name} · {row.code}</Text></Group>
+          <Text size="xs" mt={4}>{number.format(row.shares)} 股 × {row.price.toFixed(2)} 元 · 费用 {money.format(row.fees)}</Text>
+          {row.realized === null ? null : <Text size="xs">已实现盈亏 {money.format(row.realized)}</Text>}
+          <Text size="xs" c="dimmed">{row.reason}{row.signal_day ? ` · ${row.signal_day} 收盘信号` : ""}</Text>
+          <Text size="xs" c="dimmed">成交 {clock(row.filled_at)} · 报价 {row.quoted_at.slice(11, 19)}</Text>
+        </article>)}
+      </Stack>
+    </> : <Text size="xs" c="dimmed">这个阶段还没有成交。</Text>}
   </Paper>;
 }
 

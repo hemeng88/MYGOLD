@@ -8,7 +8,11 @@ function price(value: number) {
   return `${value.toFixed(2)} 元`;
 }
 
-export function SingleStockAnalysisModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
+export function SingleStockAnalysisModal({ opened, onClose, onOpenAISettings }: {
+  opened: boolean;
+  onClose: () => void;
+  onOpenAISettings: () => void;
+}) {
   const [code, setCode] = useState("");
   const [result, setResult] = useState<SingleStockReview | null>(null);
   const [busy, setBusy] = useState<"lookup" | "ai" | null>(null);
@@ -82,8 +86,8 @@ export function SingleStockAnalysisModal({ opened, onClose }: { opened: boolean;
     <Modal opened={opened} onClose={onClose} title="按代码分析 A 股" size="lg">
       <Stack gap="md">
         <form onSubmit={(event) => { event.preventDefault(); void lookup(); }}>
-          <Group align="end" wrap="nowrap">
-            <TextInput label="股票代码" placeholder="例如 000823" inputMode="numeric" maxLength={6} style={{ flex: 1 }}
+          <Group align="end" wrap="nowrap" className="search-row">
+            <TextInput label="股票代码" placeholder="例如 000823" inputMode="numeric" maxLength={6} className="search-input"
               value={code} onChange={(event) => { setCode(event.currentTarget.value); setError(null); }} disabled={!!busy || running} />
             <Button type="submit" disabled={!/^\d{6}$/.test(code.trim()) || busy === "ai" || running} loading={busy === "lookup"}>
               {stock ? "刷新行情" : "查询"}
@@ -113,8 +117,9 @@ export function SingleStockAnalysisModal({ opened, onClose }: { opened: boolean;
               <Text size="xs" c="dimmed" mt={4}>{stock.plan.method} 开盘跳空或停牌时需重新核实可成交价。</Text>
             </> : null}
           </Paper>
-          <Group align="end" justify="space-between">
-            <div style={{ flex: "1 1 210px" }}><AIModelPicker models={results} value={models.ids} onChange={models.setChoices} disabled={!!busy} /></div>
+          <Group align="end" justify="space-between" className="ai-analysis-actions">
+            <div className="ai-model-list"><AIModelPicker models={results} value={models.ids} onChange={models.setChoices}
+              disabled={!!busy} onConfigure={onOpenAISettings} /></div>
             {models.available.length ? <Button variant="light" color="teal" onClick={() => void analyze()} loading={busy === "ai" || selectedRunning}
               disabled={busy === "lookup" || !stock.can_analyze || !pending.length}>
               {models.ids.length && !pending.length ? "所选模型已分析" : `分析这只股票 · ${pending.length} 个模型`}

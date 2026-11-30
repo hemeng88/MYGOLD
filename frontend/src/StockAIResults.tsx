@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Badge, Checkbox, Group, Paper, SimpleGrid, Stack, Text } from "@mantine/core";
+import { Badge, Button, Checkbox, Group, Paper, SimpleGrid, Stack, Text } from "@mantine/core";
 import type { StockAIComment, StockAIProfileResult } from "./types";
 
 export function useAISelection(results: StockAIProfileResult[]) {
@@ -13,22 +13,26 @@ export function useAISelection(results: StockAIProfileResult[]) {
   };
 }
 
-export function AIModelPicker({ models, value, onChange, disabled }: {
+export function AIModelPicker({ models, value, onChange, disabled, onConfigure }: {
   models: StockAIProfileResult[];
   value: string[];
   onChange: (ids: string[]) => void;
   disabled?: boolean;
+  onConfigure: () => void;
 }) {
-  if (!models.length) return <Text size="xs" c="dimmed">在右上角「AI 配置」添加服务商和 API Key 后即可分析。</Text>;
+  const settings = <Button size="xs" variant="subtle" className="ai-config-link" onClick={onConfigure}>打开 AI 配置</Button>;
+  if (!models.length) return <Stack gap={2} align="start">
+    <Text size="xs" c="dimmed">添加 API Key 后即可分析。</Text>{settings}
+  </Stack>;
   const availableCount = models.filter((row) => row.configured).length;
   return <Checkbox.Group size="xs" label={`本次分析模型（已选 ${value.length} / ${availableCount} 个可用）`}
     value={value} onChange={onChange}>
     <Stack gap={6} mt={4}>
-      {models.map((row) => <Checkbox key={row.profile_id} value={row.profile_id}
+      {models.map((row) => <Checkbox className="ai-model-option" key={row.profile_id} value={row.profile_id}
         disabled={disabled || !row.configured || (value.length >= 32 && !value.includes(row.profile_id))}
         label={`${row.name} · ${row.model}${row.configured ? "" : " · 需要更新 Key"}`} />)}
     </Stack>
-    {availableCount < 2 ? <Text size="xs" c="dimmed" mt={4}>在右上角「AI 配置」添加模型或更新 Key。</Text> : null}
+    {availableCount < 2 ? settings : null}
   </Checkbox.Group>;
 }
 

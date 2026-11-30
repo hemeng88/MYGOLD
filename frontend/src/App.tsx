@@ -1,29 +1,53 @@
-import { useCallback, useEffect, useState } from "react";
-import { ActionIcon, Box, Button, Center, Group, Loader, SegmentedControl, Stack, Tabs, Text, Title, Tooltip } from "@mantine/core";
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { ActionIcon, Alert, Box, Button, Center, Group, Loader, SegmentedControl, Skeleton, Stack, Tabs, Text, Title, Tooltip } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { Capacitor } from "@capacitor/core";
-import { IconBuildingBank, IconCalendarEvent, IconChartLine, IconLogout, IconRobot, IconWallet } from "@tabler/icons-react";
+import { IconBuildingBank, IconCalendarEvent, IconChartLine, IconLogout, IconRobot, IconSettings, IconWallet } from "@tabler/icons-react";
 import { notifications } from "@mantine/notifications";
 import { api } from "./api";
 import { UNAUTHORIZED_EVENT, getToken } from "./auth";
 import { FundsPanel } from "./FundsPanel";
-import { MainboardPanel } from "./MainboardPanel";
-import { SignalsPanel } from "./SignalsPanel";
-import { StockSimulatorPanel } from "./StockSimulatorPanel";
-import { TradePlanPanel } from "./TradePlanPanel";
-import { MiscPanel } from "./MiscPanel";
 import { InstallHint } from "./InstallHint";
 import { LoginScreen } from "./LoginScreen";
-import { AISettingsPage } from "./AISettingsPage";
+
+const MainboardPanel = lazy(() => import("./MainboardPanel").then(({ MainboardPanel: panel }) => ({ default: panel })));
+const SignalsPanel = lazy(() => import("./SignalsPanel").then(({ SignalsPanel: panel }) => ({ default: panel })));
+const StockSimulatorPanel = lazy(() => import("./StockSimulatorPanel").then(({ StockSimulatorPanel: panel }) => ({ default: panel })));
+const TradePlanPanel = lazy(() => import("./TradePlanPanel").then(({ TradePlanPanel: panel }) => ({ default: panel })));
+const MiscPanel = lazy(() => import("./MiscPanel").then(({ MiscPanel: panel }) => ({ default: panel })));
+const AISettingsPage = lazy(() => import("./AISettingsPage").then(({ AISettingsPage: panel }) => ({ default: panel })));
+
+class PanelLoadBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <Alert color="red" mt="sm">
+      页面加载失败。<Button variant="subtle" onClick={() => window.location.reload()}>重新加载应用</Button>
+    </Alert>;
+  }
+}
 
 export default function App() {
   const isNarrow = useMediaQuery("(max-width: 52em)") ?? true;
   const isMobile = Capacitor.isNativePlatform() || isNarrow;
   // checking: 本地有令牌，正在问后端还有效没
   const [state, setState] = useState<"checking" | "in" | "out">(getToken() ? "checking" : "out");
-  const [activeTab, setActiveTab] = useState<string | null>("funds");
+  const [activeTab, setActiveTab] = useState("funds");
   const [tradingTab, setTradingTab] = useState("paper");
-  const [showAISettings, setShowAISettings] = useState(false);
+  const previousTab = useRef("funds");
+
+  function openTab(tab: string | null) {
+    if (!tab || tab === activeTab) return;
+    if (activeTab !== "ai") previousTab.current = activeTab;
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
 
   const check = useCallback(async () => {
     if (!getToken()) {
@@ -78,8 +102,8 @@ export default function App() {
 
   return (
     <Box className={isMobile ? "app-shell app-shell-mobile" : "app-shell"}>
-      <Group className="app-header" justify="space-between" align="center" mb={isMobile ? 12 : 24} wrap="nowrap">
-        <div style={{ minWidth: 0 }}>
+      <Group component="header" className="app-header" justify="space-between" align="center" wrap="nowrap">
+        <div className="app-heading">
           {isMobile ? null : (
             <Text className="eyebrow" mb={4}>
               Fund Estimate
@@ -88,24 +112,23 @@ export default function App() {
           <Title order={1} className="brand">
             MYGOLD
           </Title>
-          <Text c="dimmed" size={isMobile ? "xs" : "sm"} mt={4}>
+          {!isMobile ? <Text c="dimmed" size="sm" mt={4}>
             基金实时估值 · 可买主板三月均价
-          </Text>
+          </Text> : null}
         </div>
-        <Group gap="xs" wrap="nowrap">
-          <Button size="compact-sm" variant="subtle" onClick={() => {
-            setShowAISettings(true);
-            window.scrollTo({ top: 0 });
-          }}>AI 配置</Button>
+        <Group className="app-header-actions" gap="xs" wrap="nowrap">
+          <Button className="app-ai-button" size="sm" variant={activeTab === "ai" ? "filled" : "light"}
+            leftSection={<IconSettings size={17} aria-hidden="true" />} aria-pressed={activeTab === "ai"}
+            onClick={() => openTab("ai")}>AI 配置</Button>
           <Tooltip label="退出登录">
             <ActionIcon
               variant="default"
-              size={40}
+              size={44}
               radius="xl"
               aria-label="退出登录"
               onClick={() => {
                 api.logout();
-                setShowAISettings(false);
+                setActiveTab("funds");
                 setState("out");
               }}
             >
@@ -115,41 +138,38 @@ export default function App() {
         </Group>
       </Group>
 
-      <div className="app-main">
+      <main className="app-main">
         <Stack gap="sm">
-          <InstallHint />
-          {showAISettings ? <AISettingsPage onBack={() => {
-            setShowAISettings(false);
-            window.scrollTo({ top: 0 });
-          }} /> : <Tabs
+          <Tabs
             value={activeTab}
-            onChange={(value) => {
-              setActiveTab(value);
-              window.scrollTo({ top: 0, behavior: "instant" });
-            }}
+            onChange={openTab}
             className="feature-tabs"
             keepMounted={false}
             variant="none"
           >
             <Tabs.Panel value="funds" pt="sm">
-              <FundsPanel />
+              <FundsPanel onOpenAISettings={() => openTab("ai")} />
+              <InstallHint />
             </Tabs.Panel>
-            <Tabs.Panel value="mainboard" pt="sm">
-              <MainboardPanel />
-            </Tabs.Panel>
-            <Tabs.Panel value="signals" pt="sm">
-              <SignalsPanel />
-            </Tabs.Panel>
-            <Tabs.Panel value="simulator" pt="sm">
-              <Stack gap="sm">
-                <SegmentedControl fullWidth aria-label="自动量化方式" value={tradingTab} onChange={setTradingTab}
-                  data={[{ value: "paper", label: "模拟盘" }, { value: "plan", label: "交易计划" }]} />
-                {tradingTab === "plan" ? <TradePlanPanel /> : <StockSimulatorPanel />}
-              </Stack>
-            </Tabs.Panel>
-            <Tabs.Panel value="misc" pt="sm">
-              <MiscPanel />
-            </Tabs.Panel>
+            <PanelLoadBoundary key={activeTab}>
+              <Suspense fallback={<Skeleton height={140} mt="sm" aria-label="页面加载中" />}>
+                <Tabs.Panel value="mainboard" pt="sm"><MainboardPanel /></Tabs.Panel>
+                <Tabs.Panel value="signals" pt="sm"><SignalsPanel onOpenAISettings={() => openTab("ai")} /></Tabs.Panel>
+                <Tabs.Panel value="simulator" pt="sm">
+                  <Stack gap="sm">
+                    <SegmentedControl fullWidth aria-label="自动量化方式" value={tradingTab} onChange={setTradingTab}
+                      data={[{ value: "paper", label: "模拟盘" }, { value: "plan", label: "交易计划" }]} />
+                    <PanelLoadBoundary key={tradingTab}>
+                      <Suspense fallback={<Skeleton height={140} aria-label="交易页面加载中" />}>
+                        {tradingTab === "plan" ? <TradePlanPanel /> : <StockSimulatorPanel />}
+                      </Suspense>
+                    </PanelLoadBoundary>
+                  </Stack>
+                </Tabs.Panel>
+                <Tabs.Panel value="misc" pt="sm"><MiscPanel /></Tabs.Panel>
+                <Tabs.Panel value="ai" pt="sm"><AISettingsPage onBack={() => openTab(previousTab.current)} /></Tabs.Panel>
+              </Suspense>
+            </PanelLoadBoundary>
 
             <Tabs.List grow aria-label="选择功能">
               <Tabs.Tab value="funds" leftSection={<IconWallet size={16} />}>
@@ -167,10 +187,13 @@ export default function App() {
               <Tabs.Tab value="misc" leftSection={<IconCalendarEvent size={16} />}>
                 杂项
               </Tabs.Tab>
+              <Tabs.Tab value="ai" leftSection={<IconSettings size={16} />}>
+                AI 配置
+              </Tabs.Tab>
             </Tabs.List>
-          </Tabs>}
+          </Tabs>
         </Stack>
-      </div>
+      </main>
     </Box>
   );
 }

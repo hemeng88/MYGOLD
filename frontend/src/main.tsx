@@ -16,7 +16,7 @@ if (Capacitor.isNativePlatform()) {
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <MantineProvider theme={theme} forceColorScheme="dark">
-      <Notifications position="top-center" />
+      <Notifications className="app-notifications" position="top-center" limit={2} />
       <App />
     </MantineProvider>
   </React.StrictMode>,

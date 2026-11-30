@@ -19,11 +19,12 @@ function Pnl({ reference }: { reference: HoldingPriceReference | null }) {
   </Text>;
 }
 
-export function HoldingAnalysisPanel({ code, shares, costPrice, edit }: {
+export function HoldingAnalysisPanel({ code, shares, costPrice, edit, onOpenAISettings }: {
   code: string;
   shares: number | null | undefined;
   costPrice: number | null | undefined;
   edit: () => void;
+  onOpenAISettings: () => void;
 }) {
   const [result, setResult] = useState<HoldingAnalysis | null>(null);
   const [revision, setRevision] = useState(0);
@@ -128,8 +129,9 @@ export function HoldingAnalysisPanel({ code, shares, costPrice, edit }: {
             : `止损线还参考近 20 日最高收盘价减 ${result.plan.atr_multiple} 倍 ATR，止盈线还参考近 20 日高点及与止损线的波动距离。ATR(14) 为 ${result.plan.atr14.toFixed(3)} 元，日线截至 ${result.basis_date}。`}</Text>
           <Text size="xs" c="dimmed" mt={4}>持仓按填报值计算，可卖股数以券商为准。触及价位时，实际成交还取决于买盘和交易状态。</Text>
         </details>
-        <Group align="end" gap="xs">
-          <div style={{ flex: "1 1 190px" }}><AIModelPicker models={result.ai_results} value={models.ids} onChange={models.setChoices} disabled={submitting} /></div>
+        <Group align="end" gap="xs" className="ai-analysis-actions">
+          <div className="ai-model-list"><AIModelPicker models={result.ai_results} value={models.ids} onChange={models.setChoices}
+            disabled={submitting} onConfigure={onOpenAISettings} /></div>
           {models.available.length ? <Button variant="light" size="xs" loading={submitting || selectedRunning}
             disabled={!result.can_analyze || !pending.length} onClick={() => void analyze()}>
             {models.ids.length && !pending.length ? "所选模型已复核" : `AI 复核 · ${pending.length} 个模型`}
